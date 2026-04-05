@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aufgaben Dashboard</title>
+  <style>
+    :root {
+      --bg: #05070d;
+      --panel: rgba(255, 255, 255, 0.05);
+      --panel-strong: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.6);
+      --gold: #f5d78c;
+      --gold-deep: #9f8138;
+      --gold-dark: #6d5624;
+      --danger: #ff6b6b;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(212, 175, 55, 0.10), transparent 25%),
+        radial-gradient(circle at bottom right, rgba(212, 175, 55, 0.08), transparent 25%),
+        linear-gradient(180deg, #05070d 0%, #060912 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.18;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .sidebar,
+    .hero,
+    .stat-card,
+    .task-card,
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .sidebar {
+      border-radius: 28px;
+      padding: 16px;
+      height: fit-content;
+      position: sticky;
+      top: 20px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.75);
+      padding: 16px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.25s ease;
+      font-size: 15px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255,255,255,0.05);
+      color: white;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(125,100,41,0.6), rgba(61,51,32,0.5));
+      color: var(--gold);
+    }
+
+    .nav-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.05);
+      font-size: 18px;
+    }
+
+    .nav-item.active .nav-icon {
+      background: rgba(0,0,0,0.15);
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .hero {
+      border-radius: 32px;
+      padding: 34px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.07), #0d1120, rgba(255,255,255,0.05));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .hero-left {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .hero-badge {
+      width: 72px;
+      height: 72px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--gold-deep), #4d3f20);
+      color: var(--gold);
+      font-size: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.1;
+    }
+
+    .hero p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 850px;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(159,129,56,0.4);
+      background: rgba(143,115,48,0.15);
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 18px;
+      padding: 13px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold-dark));
+      color: #111;
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      color: white;
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .stat-card {
+      border-radius: 28px;
+      padding: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      color: rgba(255,255,255,0.55);
+      font-size: 14px;
+    }
+
+    .stat-value {
+      margin-top: 10px;
+      font-size: 34px;
+      font-weight: 700;
+    }
+
+    .stat-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(143,115,48,0.30), rgba(77,63,32,0.30));
+      color: var(--gold);
+      font-size: 22px;
+    }
+
+    .tasks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .task-card {
+      border-radius: 28px;
+      padding: 24px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.06), #101523, rgba(255,255,255,0.05));
+      transition: 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      min-height: 270px;
+    }
+
+    .task-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(159,129,56,0.35);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.30), 0 0 0 1px rgba(159,129,56,0.05);
+    }
+
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .task-info {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .task-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(143,115,48,0.35), rgba(77,63,32,0.35));
+      color: var(--gold);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .task-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .task-status {
+      margin-top: 6px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.45);
+    }
+
+    .task-desc {
+      margin: 0 0 20px;
+      color: rgba(255,255,255,0.68);
+      line-height: 1.7;
+      flex: 1;
+    }
+
+    .task-reward {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(159,129,56,0.20);
+      background: rgba(159,129,56,0.10);
+    }
+
+    .reward-label {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.40);
+    }
+
+    .reward-value {
+      margin-top: 5px;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .admin-actions {
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      transition: 0.2s ease;
+    }
+
+    .task-card:hover .admin-actions {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      cursor: pointer;
+    }
+
+    .icon-btn.delete {
+      color: #ffd4d4;
+      border-color: rgba(255,107,107,0.25);
+      background: rgba(255,107,107,0.08);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      border-radius: 24px;
+      padding: 24px;
+      background: #0b0f18;
+    }
+
+    .modal-box.small {
+      max-width: 420px;
+    }
+
+    .modal-title {
+      margin: 0 0 18px;
+      font-size: 24px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      font-size: 14px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.04);
+      color: white;
+      border-radius: 14px;
+      padding: 14px 15px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: rgba(159,129,56,0.5);
+      box-shadow: 0 0 0 3px rgba(159,129,56,0.10);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .note,
+    .error {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .note {
+      color: rgba(255,255,255,0.55);
+      margin-top: 8px;
+    }
+
+    .error {
+      color: #ffb3b3;
+      margin-top: 10px;
+    }
+
+    .mobile-topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .empty-state {
+      border-radius: 28px;
+      border: 1px dashed rgba(255,255,255,0.12);
+      padding: 34px;
+      text-align: center;
+      color: rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.03);
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+        position: static;
+      }
+
+      .sidebar.show {
+        display: block;
+      }
+
+      .mobile-topbar {
+        display: flex;
+      }
+
+      .hero {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-actions {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .app {
+        padding: 16px;
+      }
+
+      .hero,
+      .stat-card,
+      .task-card,
+      .sidebar {
+        border-radius: 24px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding: 24px;
+      }
+
+      .hero-left {
+        flex-direction: column;
+      }
+
+      .task-card:hover .admin-actions {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <button class="nav-item"><span class="nav-icon">⌂</span><span>Dashboard</span></button>
+      <button class="nav-item"><span class="nav-icon">✓</span><span>Aufgaben</span></button>
+      <button class="nav-item"><span class="nav-icon">🛡</span><span>Freigaben</span></button>
+      <button class="nav-item"><span class="nav-icon">☰</span><span>Richtlinien</span></button>
+      <button class="nav-item"><span class="nav-icon">✉</span><span>Nachrichten</span></button>
+      <button class="nav-item"><span class="nav-icon">🗓</span><span>Planung</span></button>
+      <button class="nav-item active"><span class="nav-icon">↗</span><span>Schnellzugriff</span></button>
+    </aside>
+
+    <main class="main">
+      <div class="mobile-topbar">
+        <div>
+          <div style="font-size: 22px; font-weight: 700;">Aufgabenübersicht</div>
+          <div style="font-size: 14px; color: rgba(255,255,255,0.55); margin-top: 4px;">Edles Dashboard mit Viewer- und Admin-Modus</div>
+        </div>
+        <button class="btn btn-secondary" onclick="toggleSidebar()">Menü</button>
+      </div>
+
+      <section class="hero">
+        <div class="hero-left">
+          <div class="hero-badge">✓</div>
+          <div>
+            <h1>Schnellzugriff auf Aufgaben</h1>
+            <p>
+              Füge Aufgaben als Kacheln hinzu. Jede Kachel zeigt die Überschrift, einen kurzen Erklärungstext und die Belohnung. Besucher dürfen nur schauen, bearbeiten darf nur der Admin.
+            </p>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <div class="pill" id="mode-pill">👁 Nur Ansicht</div>
+          <button class="btn btn-primary" id="add-task-btn" onclick="openTaskModal()" style="display:none;">+ Aufgabe hinzufügen</button>
+          <button class="btn btn-secondary" id="login-btn" onclick="openLoginModal()">Als Admin anmelden</button>
+          <button class="btn btn-secondary" id="logout-btn" onclick="logout()" style="display:none;">Abmelden</button>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Gesamt</div>
+            <div class="stat-value" id="stat-total">0</div>
+          </div>
+          <div class="stat-icon">≣</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Offen</div>
+            <div class="stat-value" id="stat-open">0</div>
+          </div>
+          <div class="stat-icon">◫</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Wichtig</div>
+            <div class="stat-value" id="stat-important">0</div>
+          </div>
+          <div class="stat-icon">★</div>
+        </div>
+      </section>
+
+      <section class="tasks-grid" id="tasks-grid"></section>
+      <section class="empty-state" id="empty-state" style="display:none;">Noch keine Aufgaben vorhanden. Als Admin kannst du direkt die erste Aufgabe anlegen.</section>
+    </main>
+  </div>
+
+  <div class="modal" id="task-modal">
+    <div class="modal-box">
+      <h2 class="modal-title" id="task-modal-title">Neue Aufgabe anlegen</h2>
+
+      <div class="field">
+        <label for="task-title">Überschrift</label>
+        <input id="task-title" type="text" placeholder="z. B. Monatsbericht freigeben" />
+      </div>
+
+      <div class="field">
+        <label for="task-description">Erklärungstext</label>
+        <textarea id="task-description" placeholder="Kurze Beschreibung der Aufgabe"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="task-reward">Belohnung</label>
+        <input id="task-reward" type="text" placeholder="z. B. 50 Punkte oder 20 €" />
+      </div>
+
+      <div class="field">
+        <label for="task-status">Status</label>
+        <input id="task-status" type="text" placeholder="z. B. Offen, Wichtig, In Arbeit" value="Offen" />
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeTaskModal()">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveTask()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="login-modal">
+    <div class="modal-box small">
+      <h2 class="modal-title">Admin-Anmeldung</h2>
+
+      <div class="field">
+        <label for="admin-password">Passwort</label>
+        <input id="admin-password" type="password" placeholder="Admin-Passwort eingeben" />
+      </div>
+
+      <div class="note">
+        Hinweis: Diese Standalone-Version schützt die Bearbeitung nur im Browser. Für echte Sicherheit brauchst du später ein Backend mit Login und Rollen.
+      </div>
+
+      <div class="error" id="login-error" style="display:none;"></div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeLoginModal()">Schließen</button>
+        <button class="btn btn-primary" onclick="login()">Anmelden</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASSWORD = "1234";
+    const STORAGE_KEY_TASKS = "golden_dashboard_tasks";
+
+    // 🔥 einfache Online-Speicherung (JSONBin Demo)
+    // Erstelle kostenlosen Account: https://jsonbin.io
+    // und ersetze BIN_ID + API_KEY
+    const BIN_ID = "DEINE_BIN_ID";
+    const API_KEY = "DEIN_API_KEY";
+    const STORAGE_KEY_ADMIN = "golden_dashboard_admin_session";
+
+    const defaultTasks = [
+      {
+        id: "1",
+        title: "Blutprobe auswerten",
+        description: "Prüfe die Werte, dokumentiere Auffälligkeiten und hinterlege eine kurze Zusammenfassung.",
+        reward: "25 Punkte",
+        status: "Offen"
+      },
+      {
+        id: "2",
+        title: "Qualitätskontrolle vorbereiten",
+        description: "Kontrollmaterial prüfen, Geräte kalibrieren und den Ablauf für die nächste Schicht freigeben.",
+        reward: "40 Punkte",
+        status: "Wichtig"
+      },
+      {
+        id: "3",
+        title: "Dokumentation nachtragen",
+        description: "Fehlende Chargenangaben ergänzen und die Prüfprotokolle vollständig ablegen.",
+        reward: "15 Punkte",
+        status: "In Arbeit"
+      }
+    ];
+
+    let tasks = [];
+    let isAdmin = false;
+    let editingId = null;
+
+    async function loadState() {
+      const savedAdmin = localStorage.getItem(STORAGE_KEY_ADMIN);
+
+      // 🔥 zuerst versuchen online zu laden
+      if (BIN_ID !== "DEINE_BIN_ID") {
+        try {
+          const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+            headers: {
+              "X-Master-Key": API_KEY
+            }
+          });
+          const data = await res.json();
+          tasks = data.record || [];
+        } catch {
+          tasks = [...defaultTasks];
+        }
+      } else {
+        const savedTasks = localStorage.getItem(STORAGE_KEY_TASKS);
+        if (savedTasks) {
+          try {
+            tasks = JSON.parse(savedTasks);
+          } catch {
+            tasks = [...defaultTasks];
+          }
+        } else {
+          tasks = [...defaultTasks];
+        }
+      }
+
+      isAdmin = savedAdmin === "true";
+    } catch {
+          tasks = [...defaultTasks];
+        }
+      } else {
+        tasks = [...defaultTasks];
+      }
+
+      isAdmin = savedAdmin === "true";
+    }
+
+    async function saveTasks() {
+      localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
+
+      // 🔥 Online speichern
+      if (BIN_ID !== "DEINE_BIN_ID") {
+        await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": API_KEY
+          },
+          body: JSON.stringify(tasks)
+        });
+      }
+    }
+
+    function saveAdminState() {
+      localStorage.setItem(STORAGE_KEY_ADMIN, String(isAdmin));
+    }
+
+    function updateTopBar() {
+      document.getElementById("mode-pill").innerHTML = isAdmin ? "🔒 Admin-Modus aktiv" : "👁 Nur Ansicht";
+      document.getElementById("add-task-btn").style.display = isAdmin ? "inline-flex" : "none";
+      document.getElementById("logout-btn").style.display = isAdmin ? "inline-flex" : "none";
+      document.getElementById("login-btn").style.display = isAdmin ? "none" : "inline-flex";
+    }
+
+    function updateStats() {
+      const total = tasks.length;
+      const open = tasks.filter(t => (t.status || "").toLowerCase().includes("offen")).length;
+      const important = tasks.filter(t => (t.status || "").toLowerCase().includes("wichtig")).length;
+
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-open").textContent = open;
+      document.getElementById("stat-important").textContent = important;
+      document.getElementById("empty-state").style.display = total === 0 ? "block" : "none";
+    }
+
+    function renderTasks() {
+      const grid = document.getElementById("tasks-grid");
+      grid.innerHTML = "";
+
+      tasks.forEach(task => {
+        const card = document.createElement("article");
+        card.className = "task-card";
+
+        const safeTitle = escapeHtml(task.title || "");
+        const safeStatus = escapeHtml(task.status || "");
+        const safeDescription = escapeHtml(task.description || "");
+        const safeReward = escapeHtml(task.reward || "");
+
+        card.innerHTML = `
+          <div class="task-top">
+            <div class="task-info">
+              <div class="task-icon">↗</div>
+              <div>
+                <h3 class="task-title">${safeTitle}</h3>
+                <div class="task-status">${safeStatus}</div>
+              </div>
+            </div>
+            ${isAdmin ? `
+              <div class="admin-actions">
+                <button class="icon-btn" title="Bearbeiten" onclick="editTask('${task.id}')">✎</button>
+                <button class="icon-btn delete" title="Löschen" onclick="deleteTask('${task.id}')">🗑</button>
+              </div>
+            ` : ""}
+          </div>
+          <p class="task-desc">${safeDescription}</p>
+          <div class="task-reward">
+            <div>
+              <div class="reward-label">Belohnung</div>
+              <div class="reward-value">${safeReward}</div>
+            </div>
+            <div style="font-size:20px; color: var(--gold);">★</div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function render() {
+      updateTopBar();
+      updateStats();
+      renderTasks();
+    }
+
+    function openTaskModal() {
+      if (!isAdmin) return;
+      document.getElementById("task-modal").classList.add("show");
+    }
+
+    function closeTaskModal() {
+      document.getElementById("task-modal").classList.remove("show");
+      resetTaskForm();
+    }
+
+    function openLoginModal() {
+      document.getElementById("login-modal").classList.add("show");
+      document.getElementById("login-error").style.display = "none";
+    }
+
+    function closeLoginModal() {
+      document.getElementById("login-modal").classList.remove("show");
+      document.getElementById("admin-password").value = "";
+      document.getElementById("login-error").style.display = "none";
+    }
+
+    function resetTaskForm() {
+      editingId = null;
+      document.getElementById("task-modal-title").textContent = "Neue Aufgabe anlegen";
+      document.getElementById("task-title").value = "";
+      document.getElementById("task-description").value = "";
+      document.getElementById("task-reward").value = "";
+      document.getElementById("task-status").value = "Offen";
+    }
+
+    function saveTask() {
+      if (!isAdmin) return;
+
+      const title = document.getElementById("task-title").value.trim();
+      const description = document.getElementById("task-description").value.trim();
+      const reward = document.getElementById("task-reward").value.trim();
+      const status = document.getElementById("task-status").value.trim() || "Offen";
+
+      if (!title || !description || !reward) {
+        alert("Bitte Titel, Beschreibung und Belohnung ausfüllen.");
+        return;
+      }
+
+      if (editingId) {
+        tasks = tasks.map(task => task.id === editingId ? { ...task, title, description, reward, status } : task);
+      } else {
+        tasks.push({
+          id: crypto.randomUUID(),
+          title,
+          description,
+          reward,
+          status
+        });
+      }
+
+      saveTasks();
+      closeTaskModal();
+      render();
+    }
+
+    function editTask(id) {
+      if (!isAdmin) return;
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      editingId = id;
+      document.getElementById("task-modal-title").textContent = "Aufgabe bearbeiten";
+      document.getElementById("task-title").value = task.title || "";
+      document.getElementById("task-description").value = task.description || "";
+      document.getElementById("task-reward").value = task.reward || "";
+      document.getElementById("task-status").value = task.status || "Offen";
+      document.getElementById("task-modal").classList.add("show");
+    }
+
+    function deleteTask(id) {
+      if (!isAdmin) return;
+      const confirmed = confirm("Diese Aufgabe wirklich löschen?");
+      if (!confirmed) return;
+
+      tasks = tasks.filter(task => task.id !== id);
+      saveTasks();
+      render();
+    }
+
+    function login() {
+      const password = document.getElementById("admin-password").value;
+      const errorEl = document.getElementById("login-error");
+
+      if (password === ADMIN_PASSWORD) {
+        isAdmin = true;
+        saveAdminState();
+        closeLoginModal();
+        render();
+        return;
+      }
+
+      errorEl.textContent = "Falsches Passwort. Ohne Zauberwort kein Bearbeiten.";
+      errorEl.style.display = "block";
+    }
+
+    function logout() {
+      isAdmin = false;
+      saveAdminState();
+      render();
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("show");
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    document.getElementById("task-modal").addEventListener("click", function (e) {
+      if (e.target === this) closeTaskModal();
+    });
+
+    document.getElementById("login-modal").addEventListener("click", function (e) {
+      if (e.target === this) closeLoginModal();
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
+
